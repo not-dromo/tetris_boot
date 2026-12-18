@@ -61,8 +61,12 @@ draw_box:
 .move_down:
     add edi, 320                ; adds the width of the screen to edi so it moves 1 pixel down
     sub edi, [sq_width]         ; so it goes back to the beginning of the square
+
 .put_pixel:
-    mov byte [edi], COLOR_RED   ; colors the current byte we are in the screen (i.e. in edi) as red
+    push eax                    ; push eax to the stack so the value is saved
+    mov al, [colorDraw]
+    mov byte [edi], al   ; colors the current byte we are in the screen (i.e. in edi) as red
+    pop eax                     ; pop eax back from the stack
     inc edi                     ; moves to the next pixel
     inc ecx                     ; width
     cmp ecx, [sq_width]         ; checks if it reached the end of the width
@@ -86,10 +90,19 @@ draw_box:
 ;                                                         MAIN                                                          ;
 ;=======================================================================================================================;
 
-timer_event:                    ; basically the main function as of now
+timer_event:                    ; basically the int main(void) function as of now
+
+    mov al, 0x0                 ; 0x0 -> color Black
+    mov [colorDraw], al 
+
+    call draw_box
+    
     mov eax, [sq_x]
     inc eax
     mov [sq_x], eax
+
+    mov al, 0xA                 ; 0xA -> color Green
+    mov [colorDraw], al 
 
     call draw_box
     ret
@@ -138,6 +151,8 @@ timer_setup:
 ;=======================================================================================================================;
 
 begin_draw dd 0                 ; dd is for 4 bytes (db 1 byte, dw 2 bytes)
+
+colorDraw db 0
 
 sq_x dd 10
 
