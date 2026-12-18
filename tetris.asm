@@ -1,5 +1,19 @@
 ORG 0X7C00
 
+
+; PIT = Programmable interval timer aka how you manage to create ticks in the game
+PIT_COMMAND equ 0x43            ; 0x43 is the number of the input/output register command port that 
+                                ; receives the chip configuration
+
+PIT_CHANNEL_0 equ 0x40          ; PIT has 3 channels: 0, 1 and 2, 0x40 is the port of data for channel 0. the
+                                ; channel's job is to send the IRQ 0 (Interrupt ReQuest) which interrupts the CPU
+
+PIT_FREQUENCY equ 1193182       ; hardcoded value because the frequency of the internal physical clock is 1193182 Hz
+
+DESIRED_FREQ equ 60             ; how many times you want the timer to interrupt per second, 60 means 60 ticks per second
+
+DIVISOR equ PIT_FREQUENCY/DESIRED_FREQ  ; clock/desired_frequency --> number sent to PIT and divides clock by it
+
 start:
     xor ax, ax                  ; ax becomes 0
     mov ds, ax                  ; ds becomes 0 
@@ -11,14 +25,17 @@ start:
                                 ; video mode gives you color and it's 320x200 resolution
     int 0x10                    ; calls BIOS to read al
 
-    call draw_square
+    mov edi, DRAW_START
+    call timer_setup
 
 
     jmp $                       ; eternal loop: jumps to the address it already is ($ stores the current address)
 
+draw_pixel:
+    mov byte [edi], COLOR_RED
+    ret
 
-
-draw_square:
+draw_box:
     
     mov edi, DRAW_START         ; moves to edi the byte valeu of the first pixel in the screen
     mov eax, [sq_y]             ; moves the start height value to eax
@@ -50,6 +67,37 @@ draw_square:
     jl .move_down               ; if it didn't than goto .move_down
 .done:
     ret                         ; if it did the code ends
+
+timer_event:
+    call draw_pixel
+    inc edi
+    ret
+
+timer_interrupt:
+    call timer_event
+    mov al, 0x20
+    out 0x20, al
+    iret
+
+timer_setup:
+    cli                         ; turns interruptions off. If any interruptions arrived while doing the setup the
+                                ; computer would use a half setup which could lead to a problem
+    mov al, 00110100b           
+    out PIT_COMMAND, al
+
+    mov ax, DIVISOR
+    out PIT_CHANNEL_0, al
+    mov al, ah
+    out PIT_CHANNEL_0, al
+    ; setup the timer ISR
+    mov word [0x0020], timer_interrupt
+    mov word [0x0022], 0x0000
+
+    sti                         ; turn interruptions back on
+    ret
+
+
+
 ;---------------------------------------------------------------------------------------------------------------;
 
 ; defining variables ;

@@ -1,8 +1,12 @@
+Requirements: download asm and QEMU
+
 Run
 
-`nasm -f bin tetris.asm -o tetris.bin`
-`qemu-system-x86_64 -fda tetris.bin`
+linux: `./build.sh tetris`
 
 to start the game
 
+
+
+Warning!
 No AI used for coding, just for learning and researching
