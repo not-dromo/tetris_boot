@@ -35,6 +35,10 @@ draw_pixel:
     mov byte [edi], COLOR_RED
     ret
 
+delete_pixel:
+    mov byte [edi], 0x00
+    ret
+
 draw_box:
     
     mov edi, DRAW_START         ; moves to edi the byte valeu of the first pixel in the screen
@@ -69,8 +73,9 @@ draw_box:
     ret                         ; if it did the code ends
 
 timer_event:
-    call draw_pixel
+    call delete_pixel
     inc edi
+    call draw_pixel
     ret
 
 timer_interrupt:
